@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Хим-Лаборатория</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#fbfaf7);
+  --tx:var(--tg-theme-text-color,#17211d);
+  --hint:var(--tg-theme-hint-color,#6b7a74);
+  --sec:var(--tg-theme-secondary-bg-color,#eef2ef);
+  --btn:var(--tg-theme-button-color,#0f9d8a);
+  --btntx:var(--tg-theme-button-text-color,#fff);
+  --ok:#1fa463;--bad:#e5484d;--line:color-mix(in srgb,var(--tx) 14%,transparent);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:430px;min-height:100%;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column}
+.screen.on{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+h2{font-size:22px}
+.muted{color:var(--hint)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:600 17px inherit;font-family:inherit;background:var(--btn);color:var(--btntx);cursor:pointer;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--sec);color:var(--tx)}
+/* start */
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:left}
+.hero svg{width:150px;height:auto;align-self:center}
+.rules{list-style:none;display:grid;gap:8px;font-size:15px}
+.rules li{padding-left:22px;position:relative}
+.rules li::before{content:"";position:absolute;left:2px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--btn)}
+/* hud */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+.lives{letter-spacing:2px;font-size:20px}
+.lives .lost{opacity:.2;filter:grayscale(1)}
+.combo{background:var(--sec);border-radius:99px;padding:3px 10px;font-size:14px;transition:transform .2s,background .2s}
+.combo.hot{background:#ffb02e;color:#3b2500;transform:scale(1.08)}
+.timer{height:6px;background:var(--sec);border-radius:9px;overflow:hidden;margin:10px 0 4px}
+.timer i{display:block;height:100%;width:100%;background:var(--btn);border-radius:9px;transition:background .3s}
+.timer i.low{background:var(--bad)}
+.progress{font-size:13px}
+/* stage */
+.stage{display:flex;align-items:center;gap:12px;margin:8px 0}
+#flaskWrap{width:112px;flex:none;position:relative}
+#flaskWrap.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#flaskWrap.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.08)}}
+.flask-path{fill:color-mix(in srgb,var(--tx) 5%,transparent);stroke:var(--tx);stroke-width:3;stroke-linejoin:round;transition:stroke .3s}
+.good .flask-path{stroke:var(--ok)}.bad .flask-path{stroke:var(--bad)}
+#liq{transition:transform 1.1s cubic-bezier(.3,.7,.2,1),fill 1s;transform:translateY(140px)}
+#stream{position:absolute;left:50%;top:-6px;width:5px;height:0;margin-left:-2px;border-radius:4px;background:#8fd3e8;opacity:.9}
+#stream.go{animation:pour 1s ease}
+@keyframes pour{0%{height:0;opacity:.9}30%{height:70px}85%{height:70px;opacity:.9}100%{height:70px;opacity:0}}
+.bub{position:absolute;bottom:20px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;animation:rise 1.6s infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-80px);opacity:0}}
+.info{flex:1;min-width:0}
+.eq{font-size:22px;font-weight:700;line-height:1.25;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--sec);border-radius:8px;padding:4px 9px;font-size:13px}
+.ask{font-size:15px;margin:4px 0 8px;font-weight:600}
+.opts{display:grid;gap:9px}
+.opt{border:2px solid var(--line);background:var(--bg);color:var(--tx);border-radius:14px;padding:14px;font:500 16px inherit;font-family:inherit;text-align:left;cursor:pointer;transition:background .25s,border-color .25s,transform .12s}
+.opt:active{transform:scale(.98)}
+.opt.ok{background:color-mix(in srgb,var(--ok) 20%,var(--bg));border-color:var(--ok)}
+.opt.no{background:color-mix(in srgb,var(--bad) 18%,var(--bg));border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.ok):not(.no){opacity:.5}
+.expl{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--sec);font-size:14.5px;display:none}
+.expl.on{display:block;animation:in .3s}
+.expl b{display:block;margin-bottom:2px}
+#next{margin-top:12px;display:none}
+/* result */
+.res{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+.score{font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.rank{font-size:26px;font-weight:700;color:var(--btn)}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.stats span{background:var(--sec);padding:6px 12px;border-radius:10px;font-size:14px}
+.btns{display:grid;gap:10px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.3s}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="sStart" class="screen on">
+  <div class="hero">
+    <svg viewBox="0 0 120 140" aria-hidden="true"><defs><clipPath id="c0"><path d="M45 8h30v40l34 76c3 7-2 12-9 12H20c-7 0-12-5-9-12l34-76z"/></clipPath></defs><rect x="0" y="82" width="120" height="70" fill="#0f9d8a" clip-path="url(#c0)" opacity=".85"/><path d="M45 8h30v40l34 76c3 7-2 12-9 12H20c-7 0-12-5-9-12l34-76z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div><h1>Хим-Лаборатория</h1><p class="muted" style="margin-top:6px">Тренажёр к ЕГЭ и ОГЭ: реакции, осадки, газы, ОВР.</p></div>
+    <ul class="rules">
+      <li>20 вопросов, на каждый — 15 секунд</li>
+      <li>3 жизни: ошибка или таймаут отнимают одну</li>
+      <li>Серия верных ответов даёт комбо и больше очков</li>
+    </ul>
+  </div>
+  <button class="btn" id="bStart">Начать опыт</button>
+</section>
+
+<section id="sGame" class="screen">
+  <div class="hud"><span id="hScore">0</span><span class="combo" id="hCombo">Комбо ×1</span><span class="lives" id="hLives"></span></div>
+  <div class="timer"><i id="tBar"></i></div>
+  <div class="progress muted" id="hProg"></div>
+  <div class="stage">
+    <div id="flaskWrap"><div id="stream"></div>
+      <svg viewBox="0 0 120 140"><defs><clipPath id="fc"><path d="M45 8h30v40l34 76c3 7-2 12-9 12H20c-7 0-12-5-9-12l34-76z"/></clipPath></defs>
+        <rect id="liq" x="0" y="0" width="120" height="140" fill="#8fd3e8" clip-path="url(#fc)" opacity=".9"/>
+        <path class="flask-path" d="M45 8h30v40l34 76c3 7-2 12-9 12H20c-7 0-12-5-9-12l34-76z"/></svg>
+      <div id="bubs"></div>
+    </div>
+    <div class="info"><div class="eq" id="qEq"></div><div class="chips" id="qCond"></div></div>
+  </div>
+  <div class="ask" id="qAsk"></div>
+  <div class="opts" id="opts"></div>
+  <div class="expl" id="expl"></div>
+  <button class="btn" id="next">Дальше</button>
+</section>
+
+<section id="sRes" class="screen">
+  <div class="res">
+    <div class="muted" id="rTitle"></div>
+    <div class="score" id="rScore">0</div>
+    <div class="rank" id="rRank"></div>
+    <div class="stats" id="rStats"></div>
+    <p class="muted" id="rNext" style="font-size:14px"></p>
+  </div>
+  <div class="btns">
+    <button class="btn" id="bShare">Поделиться результатом</button>
+    <button class="btn ghost" id="bAgain">Сыграть ещё раз</button>
+  </div>
+</section>
+</div>
+<div id="toast"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('bg_color'); } catch(e){} }
+const hap = t => { try { tg.HapticFeedback.notificationOccurred(t); } catch(e){} };
+
+/* q: реагенты, c: условия, a: вопрос, o: варианты, k: индекс верного, e: пояснение, col: цвет в колбе, gas: пузырьки */
+const Q = [
+{q:"AgNO₃ + NaCl",c:["р-р","25 °C"],a:"Что наблюдаем?",o:["Белый творожистый осадок","Жёлтый осадок","Бурый газ","Голубой осадок"],k:0,e:"Ag⁺ + Cl⁻ → AgCl↓. Хлорид серебра — белый творожистый, темнеет на свету, растворяется в NH₃·H₂O.",col:"#f3f1ea"},
+{q:"CuSO₄ + NaOH",c:["р-р","избыток щёлочи нет"],a:"Какой осадок образуется?",o:["Fe(OH)₃ бурый","Cu(OH)₂ голубой","CuS чёрный","Cu₂O красный"],k:1,e:"Cu²⁺ + 2OH⁻ → Cu(OH)₂↓ — голубой студенистый осадок. При нагревании чернеет до CuO.",col:"#4aa8ff"},
+{q:"FeCl₃ + KSCN",c:["р-р"],a:"Качественная реакция на Fe³⁺ даёт…",o:["Синий осадок","Белый осадок","Кроваво-красный раствор","Зелёный раствор"],k:2,e:"Образуется роданид железа(III) Fe(SCN)₃ — раствор кроваво-красного цвета. Это не осадок!",col:"#c4162a"},
+{q:"FeCl₃ + NaOH",c:["р-р"],a:"Продукт и цвет осадка?",o:["Fe(OH)₂ — белый","Fe(OH)₃ — бурый","Fe(OH)₃ — зелёный","FeO — чёрный"],k:1,e:"Fe³⁺ + 3OH⁻ → Fe(OH)₃↓ — бурый (ржавый) осадок. Fe(OH)₂ белый, быстро буреет на воздухе.",col:"#8a4a1c"},
+{q:"Pb(NO₃)₂ + KI",c:["р-р","нагрев — растворяется"],a:"Что выпадет?",o:["PbI₂ — золотисто-жёлтый","PbS — чёрный","PbCl₂ — белый","AgI — белый"],k:0,e:"Pb²⁺ + 2I⁻ → PbI₂↓. При нагревании осадок растворяется, при охлаждении выпадает «золотым дождём».",col:"#f4c400"},
+{q:"BaCl₂ + H₂SO₄",c:["р-р"],a:"Реакция на сульфат-ион даёт…",o:["Белый осадок, нерастворимый в кислотах","Белый осадок, растворимый в HNO₃","Жёлтый осадок","Выделение газа"],k:0,e:"Ba²⁺ + SO₄²⁻ → BaSO₄↓. Сульфат бария не растворяется ни в воде, ни в кислотах.",col:"#f7f6f1"},
+{q:"FeSO₄ + K₃[Fe(CN)₆]",c:["р-р"],a:"Реактив на Fe²⁺ даёт…",o:["Кроваво-красный раствор","Бурый осадок","Тёмно-синий осадок (турнбулева синь)","Белый осадок"],k:2,e:"Красная кровяная соль с Fe²⁺ образует «турнбулеву синь» — тёмно-синий осадок. С Fe³⁺ реагирует жёлтая кровяная соль (берлинская лазурь).",col:"#1c3f9e"},
+{q:"Na₂CO₃ + HCl",c:["р-р","избыток кислоты"],a:"Что выделяется?",o:["H₂ — горит с хлопком","CO₂ — мутит известковую воду","SO₂ — резкий запах","NH₃ — запах аммиака"],k:1,e:"CO₃²⁻ + 2H⁺ → H₂O + CO₂↑. Слабая угольная кислота вытесняется сильной.",col:"#cdeaf4",gas:1},
+{q:"Zn + HCl (разб.)",c:["р-р","25 °C"],a:"Какой газ выделяется?",o:["Cl₂","H₂","O₂","CO₂"],k:1,e:"Zn + 2HCl → ZnCl₂ + H₂↑. Металлы левее водорода в ряду активности вытесняют его из кислот. Водород «лает» при поджигании.",col:"#d8eef5",gas:1},
+{q:"Cu + HNO₃ (конц.)",c:["t° комн.","конц. 63%"],a:"Какой газ выделяется?",o:["NO₂ — бурый","NO — бесцветный","H₂ — бесцветный","N₂O — веселящий"],k:0,e:"Cu + 4HNO₃(конц) → Cu(NO₃)₂ + 2NO₂↑ + 2H₂O. С разбавленной кислотой выделяется NO (на воздухе буреет).",col:"#b8651b",gas:1},
+{q:"CH₂=CH₂ + Br₂(водн.)",c:["р-р","25 °C"],a:"Что происходит с бромной водой?",o:["Обесцвечивается","Становится синей","Выпадает белый осадок","Ничего"],k:0,e:"Присоединение по π-связи: CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br. Обесцвечивание бромной воды — качественная реакция на кратные связи.",col:"#eee8d2"},
+{q:"C₂H₅OH + CuO",c:["t°","нагрев"],a:"Что образуется?",o:["Диэтиловый эфир","Уксусная кислота","Ацетальдегид, Cu и H₂O","Этилен"],k:2,e:"CH₃CH₂OH + CuO → CH₃CHO + Cu + H₂O. Чёрный CuO становится красной медью, ощущается запах яблок.",col:"#d9a07a"},
+{q:"Глюкоза + Cu(OH)₂",c:["t°","щелочная среда"],a:"Что видим при нагревании?",o:["Яркое-синее окрашивание, без осадка","Кирпично-красный осадок Cu₂O","Серебряное зеркало","Чёрный осадок CuO"],k:1,e:"На холоде — ярко-синий раствор (многоатомный спирт), при нагревании альдегидная группа окисляется, образуется красный Cu₂O.",col:"#c1440e"},
+{q:"NaHCO₃",c:["тривиальное название"],a:"Как называют это вещество?",o:["Кальцинированная сода","Питьевая сода","Едкий натр","Поташ"],k:1,e:"NaHCO₃ — питьевая сода. Na₂CO₃ — кальцинированная сода, NaOH — едкий натр, K₂CO₃ — поташ.",col:"#e9f2f5"},
+{q:"Na₂CO₃ + фенолфталеин",c:["р-р"],a:"Окраска раствора?",o:["Бесцветная","Малиновая","Синяя","Жёлтая"],k:1,e:"Карбонат гидролизуется по аниону: CO₃²⁻ + H₂O ⇄ HCO₃⁻ + OH⁻. Среда щелочная — фенолфталеин малиновый.",col:"#d6256e"},
+{q:"KMnO₄ + Na₂SO₃",c:["кислая среда","H₂SO₄"],a:"Во что восстанавливается Mn⁺⁷?",o:["MnO₂ (бурый осадок)","K₂MnO₄ (зелёный)","Mn²⁺ (бесцветный)","Mn⁰"],k:2,e:"В кислой среде Mn⁺⁷ → Mn²⁺, раствор обесцвечивается. Сульфит окисляется до сульфата.",col:"#f4e1ea"},
+{q:"KMnO₄ + Na₂SO₃",c:["нейтральная среда","H₂O"],a:"Во что восстанавливается Mn⁺⁷?",o:["Mn²⁺ (бесцветный)","MnO₂ (бурый осадок)","K₂MnO₄ (зелёный)","MnO (серый)"],k:1,e:"В нейтральной среде Mn⁺⁷ → Mn⁺⁴: выпадает бурый MnO₂. Запоминаем: кисл. → Mn²⁺, нейтр. → MnO₂, щёлоч. → MnO₄²⁻.",col:"#5b3a1d"},
+{q:"KMnO₄ + Na₂SO₃",c:["щелочная среда","KOH"],a:"Во что восстанавливается Mn⁺⁷?",o:["K₂MnO₄ (зелёный)","MnO₂ (бурый)","Mn²⁺ (розовый)","MnSO₄"],k:0,e:"В щелочной среде Mn⁺⁷ → Mn⁺⁶: раствор становится зелёным (манганат K₂MnO₄).",col:"#1d8c4c"},
+{q:"C₁₂H₂₂O₁₁ + H₂SO₄ (конц.)",c:["конц.","сахароза"],a:"Что происходит с сахаром?",o:["Растворяется без изменений","Обугливается, выделяются газы","Синеет","Выпадает белый осадок"],k:1,e:"Концентрированная серная кислота обезвоживает сахарозу: образуется углерод C; параллельно C + H₂SO₄ → CO₂ + SO₂ + H₂O. Масса вспучивается.",col:"#1f1f1f",gas:1}
+];
+
+const RANKS=[[0,"Лаборант"],[500,"Студент-химик"],[1200,"Аспирант"],[2200,"Аналитик"],[3200,"Профессор"],[4200,"Менделеев"]];
+const $=id=>document.getElementById(id);
+const T=15, LIFE=3;
+let order,i,score,lives,combo,best,right,tLeft,timer,locked;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));}
+function shuffle(a){a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]];}return a;}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200);}
+
+function start(){
+  order=shuffle(Q);i=0;score=0;lives=LIFE;combo=0;best=0;right=0;
+  show('sGame');hud();nextQ();
+}
+function hud(){
+  $('hScore').textContent=score+" очк.";
+  const m=Math.min(combo,5)+1;
+  const c=$('hCombo');c.textContent="Комбо ×"+m;c.classList.toggle('hot',combo>=2);
+  $('hLives').innerHTML=Array.from({length:LIFE},(_,n)=>'<span class="'+(n<lives?'':'lost')+'">❤</span>').join('');
+}
+function nextQ(){
+  const q=order[i];locked=false;
+  $('hProg').textContent="Вопрос "+(i+1)+" из "+order.length;
+  $('qEq').textContent=q.q;
+  $('qCond').innerHTML=q.c.map(x=>'<span class="chip">'+x+'</span>').join('');
+  $('qAsk').textContent=q.a;
+  const fw=$('flaskWrap');fw.className='';
+  $('bubs').innerHTML='';
+  // перемешиваем варианты, запоминая верный
+  const opts=q.o.map((t,n)=>({t,ok:n===q.k}));
+  const sh=shuffle(opts);
+  $('opts').innerHTML='';
+  sh.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;b.onclick=()=>answer(b,o.ok,sh);b._ok=o.ok;$('opts').appendChild(b);});
+  $('expl').className='expl';$('next').style.display='none';
+  // анимация: переливание реагента
+  const liq=$('liq');liq.style.transition='none';liq.style.transform='translateY(140px)';liq.setAttribute('fill','#8fd3e8');
+  const st=$('stream');st.classList.remove('go');void st.offsetWidth;st.classList.add('go');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{liq.style.transition='';liq.style.transform='translateY(62px)';}));
+  runTimer();
+}
+function runTimer(){
+  clearInterval(timer);tLeft=T;const bar=$('tBar');bar.classList.remove('low');bar.style.width='100%';
+  timer=setInterval(()=>{
+    tLeft-=0.1;bar.style.width=Math.max(tLeft/T*100,0)+'%';
+    bar.classList.toggle('low',tLeft<=5);
+    if(tLeft<=0){clearInterval(timer);answer(null,false);}
+  },100);
+}
+function answer(btn,ok,sh){
+  if(locked)return;locked=true;clearInterval(timer);
+  const q=order[i],fw=$('flaskWrap');
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b._ok)b.classList.add('ok');});
+  if(ok){
+    const bonus=Math.min(combo,5)*20, tb=Math.ceil(tLeft)*5;
+    score+=100+bonus+tb;combo++;best=Math.max(best,combo);right++;
+    fw.classList.add('good','pop');hap('success');
+    $('expl').innerHTML='<b>Верно! +'+(100+bonus+tb)+' очк.</b>'+q.e;
+  }else{
+    if(btn)btn.classList.add('no');
+    lives--;combo=0;fw.classList.add('bad','shake');hap('error');
+    $('expl').innerHTML='<b>'+(btn?'Ошибка':'Время вышло')+'</b>'+q.e;
+  }
+  // реакция в колбе: цвет продукта
+  const liq=$('liq');liq.setAttribute('fill',q.col);liq.style.transform='translateY(40px)';
+  if(q.gas){const bs=$('bubs');for(let n=0;n<8;n++){const b=document.createElement('span');b.className='bub';b.style.left=(35+Math.random()*50)+'%';b.style.animationDelay=(Math.random()*1.4)+'s';bs.appendChild(b);}}
+  $('expl').classList.add('on');
+  const nb=$('next');nb.style.display='block';
+  nb.textContent=(lives<=0||i===order.length-1)?'Результаты':'Дальше';
+  hud();
+}
+function next(){
+  if(lives<=0||i>=order.length-1){return finish();}
+  i++;nextQ();
+}
+function rankOf(s){let r=RANKS[0][1],nx=null;for(let n=0;n<RANKS.length;n++){if(s>=RANKS[n][0]){r=RANKS[n][1];nx=RANKS[n+1]||null;}}return [r,nx];}
+function finish(){
+  show('sRes');
+  const [r,nx]=rankOf(score);
+  $('rTitle').textContent=lives>0?'Все 20 опытов проведены':'Жизни закончились';
+  $('rScore').textContent=score;$('rRank').textContent=r;
+  $('rStats').innerHTML='<span>Верно: '+right+' из '+order.length+'</span><span>Лучшее комбо: '+best+'</span>';
+  $('rNext').textContent=nx?'До звания «'+nx[1]+'» — '+(nx[0]-score)+' очк.':'Максимальное звание. Вы — Менделеев!';
+  hap(lives>0?'success':'warning');
+}
+function shareText(){
+  const [r]=rankOf(score);
+  return '⚗️ Хим-Лаборатория: я набрал '+score+' очк. и получил звание «'+r+'» ('+right+'/'+order.length+', комбо ×'+best+'). Сможешь лучше?';
+}
+async function share(){
+  const txt=shareText();
+  let copied=false;
+  try{await navigator.clipboard.writeText(txt);copied=true;}catch(e){
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{copied=document.execCommand('copy');}catch(_){}ta.remove();
+  }
+  if(tg&&tg.openTelegramLink){
+    // Откроет выбор чата/канала с готовым текстом. Если у бота включён inline-режим,
+    // можно заменить на: tg.switchInlineQuery(txt, ['users','groups','channels']);
+    const link=location.href.split('#')[0];
+    tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt));
+  }else if(copied){toast('Результат скопирован — вставьте в комментарии');}
+  else toast('Не удалось скопировать');
+}
+$('bStart').onclick=start;$('next').onclick=next;$('bAgain').onclick=start;$('bShare').onclick=share;
+</script>
+</body>
+</html>
